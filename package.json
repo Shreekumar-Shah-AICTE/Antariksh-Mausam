@@ -26,7 +26,7 @@
     "@fontsource/hind": "5.3.1",
     "@fontsource/hind-vadodara": "5.3.1",
     "@fontsource/space-grotesk": "5.3.1",
-    "@google/genai": "2.32.0",
+    "@google/genai": "3.7.0",
     "@upstash/ratelimit": "2.2.0",
     "@upstash/redis": "1.40.0",
     "react": "19.3.1",
