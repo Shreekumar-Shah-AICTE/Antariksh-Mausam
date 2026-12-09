@@ -18,9 +18,11 @@ interface Props {
 export function Assistant({ chat, snapshot, india, open, onClose }: Props) {
   const { t } = usePrefs();
   const list = useRef<HTMLOListElement>(null);
+  // Scroll the message list itself (never the page, never the keyboard's Tab starting point) to the newest entry.
   useEffect(() => {
-    list.current?.lastElementChild?.scrollIntoView({ block: 'nearest' });
-  }, [chat.entries.length]);
+    const element = list.current;
+    if (element !== null && chat.entries.length > 0) element.scrollTop = element.scrollHeight;
+  }, [chat.entries.length, chat.busy]);
   return (
     <aside id="assistant" className={`assistant${open ? ' open' : ''}`} aria-labelledby="assistant-title">
       <header>

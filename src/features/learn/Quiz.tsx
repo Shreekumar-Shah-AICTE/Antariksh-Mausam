@@ -73,20 +73,23 @@ function Question({ question, progress, total, onChange }: QuestionProps) {
           {option}
         </button>
       ))}
-      {answered ? (
-        <p role="status" className={right ? 'right' : 'wrong'}>
-          {right ? t.learn.right : t.learn.wrong(question.options[question.answer] ?? '')}{' '}
-          <button
-            type="button"
-            className="ghost"
-            onClick={() => {
-              onChange({ step: progress.step + 1, score: progress.score, picked: null });
-            }}
-          >
-            {t.learn.next}
-          </button>
-        </p>
-      ) : null}
+      {/* The live region is always present, so screen readers announce the verdict when it appears. */}
+      <p role="status" className={answered ? (right ? 'right' : 'wrong') : 'pending'}>
+        {answered ? (
+          <>
+            {right ? t.learn.right : t.learn.wrong(question.options[question.answer] ?? '')}{' '}
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                onChange({ step: progress.step + 1, score: progress.score, picked: null });
+              }}
+            >
+              {t.learn.next}
+            </button>
+          </>
+        ) : null}
+      </p>
     </fieldset>
   );
 }
