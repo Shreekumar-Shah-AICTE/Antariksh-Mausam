@@ -3,7 +3,7 @@ import type { RadioStyle, Speaker } from './languages.js';
 
 export interface VoicePreset {
   readonly voices: Readonly<Record<Speaker, string>>;
-  /** Sent to Gemini speech before a one-voice script: how to sound, never what to say. */
+  /** The style of a one-voice script (Gemini speech metadata): how to sound, never read aloud. */
   readonly instruction: string;
   /** Per-speaker style notes for the two-voice bulletin (Gemini speech metadata). */
   readonly styles: Readonly<Record<Speaker, string>>;

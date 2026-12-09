@@ -76,6 +76,7 @@ describe('Gemini speech', () => {
     const solo = { ...two, turns: [two.turns[0]] };
     expect(speechConfig(solo)).toHaveProperty('voiceConfig');
     expect(JSON.stringify(speechContents(solo))).toContain('hi-IN');
+    expect(speechContents(solo)[0]?.parts?.[0]?.text).toBe('Namaste');
   });
 
   it('wraps the returned PCM as WAV, and fails over when no audio comes back', async () => {

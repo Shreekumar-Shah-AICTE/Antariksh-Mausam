@@ -12,14 +12,14 @@ import { asWav } from './wav.js';
 const speakersOf = (request: SpeechRequest) => [...new Set(request.turns.map((turn) => turn.speaker))];
 
 /**
- * What the speech model receives. One voice: the style instruction, then the text. Two voices:
- * one part per turn, each tagged with its speaker and style (Gemini speech metadata).
+ * What the speech model receives: only the words to say. How to sound travels as Gemini speech
+ * metadata (one style for one voice, one per speaker for two), so the model never reads it aloud.
  */
 export function speechContents(request: SpeechRequest): Content[] {
   const language = LANGUAGE_INFO[request.lang].bcp47;
   if (speakersOf(request).length === 1) {
     const text = request.turns.map((turn) => turn.text).join('\n');
-    return [{ role: 'user', parts: [{ text: `${request.preset.instruction} Speak in ${language}. Read only this text:\n\n${text}` }] }];
+    return [{ role: 'user', parts: [{ text, speechMetadata: { style: `${request.preset.instruction} Speak in ${language}.` } }] }];
   }
   const parts = request.turns.map((turn) => ({
     text: turn.text,
