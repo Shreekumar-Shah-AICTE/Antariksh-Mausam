@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { fail, ok } from '../../shared/contracts/result.js';
 import { readEnv } from '../env.js';
-import { cached, noCache } from '../decorators/cached.js';
+import { cached, cachedByInput, noCache } from '../decorators/cached.js';
 import type { Cache } from '../ports/index.js';
 import { quietLog } from '../test/fakes.js';
 import { firstSuccess, pairs } from './attempts.js';
@@ -86,6 +86,33 @@ describe('cache decorator', () => {
     await failing();
     expect(store.has('f')).toBe(false);
     expect(await noCache.get('k')).toBeNull();
+  });
+});
+
+describe('per-input answer cache', () => {
+  it('shares one call per distinct input, and skips values not worth keeping', async () => {
+    const store = new Map<string, string>();
+    const cache: Cache = {
+      get: (key) => Promise.resolve(store.get(key) ?? null),
+      set: (key, value) => {
+        store.set(key, value);
+        return Promise.resolve();
+      },
+    };
+    const calls: string[] = [];
+    const run = (question: string) => {
+      calls.push(question);
+      return Promise.resolve(ok({ text: question, by: question === 'fallback' ? 'rules' : 'gemini' }));
+    };
+    const schema = z.object({ text: z.string(), by: z.string() });
+    const ask = cachedByInput(run, cache, { prefix: 'chat', ttlSeconds: 60, schema, keyOf: (q) => q, keep: (v) => v.by === 'gemini' });
+    await ask('kp?');
+    await ask('kp?');
+    await ask('aurora?');
+    await ask('fallback');
+    await ask('fallback');
+    expect(calls).toEqual(['kp?', 'aurora?', 'fallback', 'fallback']);
+    expect([...store.keys()].every((key) => /^chat:[\w-]{43}$/u.test(key))).toBe(true);
   });
 });
 

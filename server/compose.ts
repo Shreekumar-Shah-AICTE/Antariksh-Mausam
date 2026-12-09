@@ -3,12 +3,12 @@
  * finished App; tests build one with fakes through the same function.
  */
 import { Redis } from '@upstash/redis';
-import { TIMING } from '../shared/config/timing.js';
+import { CACHE_SECONDS, TIMING } from '../shared/config/timing.js';
 import { VOICE_PRESETS } from '../shared/config/voices.js';
-import type { ChatReply, ChatRequest } from '../shared/contracts/assistant.js';
+import { ChatReply, type ChatRequest } from '../shared/contracts/assistant.js';
 import { fail, ok, type Result } from '../shared/contracts/result.js';
 import type { IndiaReport, Snapshot } from '../shared/contracts/snapshot.js';
-import type { RadioRequest, RadioScript, SpeakRequest } from '../shared/contracts/speech.js';
+import { RadioScript, type RadioRequest, type SpeakRequest } from '../shared/contracts/speech.js';
 import { jsonReader, type FetchFn } from './adapters/fetch.js';
 import { geminiSpeech } from './adapters/gemini-speech.js';
 import { geminiText } from './adapters/gemini-text.js';
@@ -18,9 +18,9 @@ import { RECORDED_READINGS, STORMS } from '../shared/data/recorded.js';
 import { recordedFeed, recordedMagnetometer } from './adapters/recorded.js';
 import { stdoutLogger, systemClock } from './adapters/system.js';
 import { redisCache, redisLimiter } from './adapters/upstash.js';
-import { noCache } from './decorators/cached.js';
+import { cachedByInput, noCache } from './decorators/cached.js';
 import type { ServerEnv } from './env.js';
-import type { Clock, Logger, RateLimiter, SpeechModel, TextModel } from './ports/index.js';
+import type { Cache, Clock, Logger, RateLimiter, SpeechModel, TextModel } from './ports/index.js';
 import { answer } from './services/assistant.js';
 import { indiaService } from './services/india.js';
 import { writeScript } from './services/radio.js';
@@ -86,6 +86,39 @@ function assistantContext(current: Snapshot, india: () => Promise<Result<IndiaRe
   };
 }
 
+interface Asked<R> {
+  readonly request: R;
+  readonly current: Snapshot;
+}
+
+/** Same question about the same snapshot: one model call, shared. Only Gemini answers are kept; a fallback is cheap to redo. */
+const askedKey = <R>({ request, current }: Asked<R>): string => JSON.stringify([request, current.generatedAt]);
+
+/** The assistant and the radio writer, each behind a per-input answer cache. */
+function aiAnswers(deps: { text: TextModel; cache: Cache; log: Logger; india: () => Promise<Result<IndiaReport>> }) {
+  const { text: model, cache, log, india } = deps;
+  return {
+    chat: cachedByInput(
+      ({ request, current }: Asked<ChatRequest>) => answer(request, assistantContext(current, india), { model, log }),
+      cache,
+      {
+        prefix: 'chat:v1',
+        ttlSeconds: CACHE_SECONDS.chatAnswer,
+        schema: ChatReply,
+        keep: (reply) => reply.by === 'gemini',
+        keyOf: askedKey,
+      },
+    ),
+    radio: cachedByInput(({ request, current }: Asked<RadioRequest>) => writeScript(request, current, { model, log }), cache, {
+      prefix: 'radio:v1',
+      ttlSeconds: CACHE_SECONDS.radioScript,
+      schema: RadioScript,
+      keep: (script) => script.by === 'gemini',
+      keyOf: askedKey,
+    }),
+  };
+}
+
 /** Wires the app for one function instance. */
 export function compose(env: ServerEnv, overrides: Overrides = {}): App {
   const clock = overrides.clock ?? systemClock;
@@ -104,6 +137,7 @@ export function compose(env: ServerEnv, overrides: Overrides = {}): App {
   const built = models(env, clock, log);
   const text = overrides.text ?? built.text;
   const speech = overrides.speech ?? built.speech;
+  const ai = aiAnswers({ text, cache, log, india });
   const withSnapshot = async <T>(run: (current: Snapshot) => Promise<Result<T>>): Promise<Result<T>> => {
     const current = await snapshot();
     return current.ok ? run(current.value) : current;
@@ -111,8 +145,8 @@ export function compose(env: ServerEnv, overrides: Overrides = {}): App {
   return {
     snapshot,
     india,
-    chat: (request) => withSnapshot((current) => answer(request, assistantContext(current, india), { model: text, log })),
-    radio: (request) => withSnapshot((current) => writeScript(request, current, { model: text, log })),
+    chat: (request) => withSnapshot((current) => ai.chat({ request, current })),
+    radio: (request) => withSnapshot((current) => ai.radio({ request, current })),
     speak: async (request) => {
       const spoken = await speech.speak({ turns: request.turns, lang: request.lang, preset: VOICE_PRESETS[request.style] });
       return spoken.ok ? ok(spoken.value.wav) : fail(spoken.error.code, spoken.error.detail);
