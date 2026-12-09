@@ -16,7 +16,7 @@ Built for the brief's target users: **students, educators, amateur astronomy com
 
 | What | Number | Where to check |
 | --- | --- | --- |
-| Unit, service, route and UI tests (Vitest) | 188, all passing | `npm test` · [TESTING.md](TESTING.md) |
+| Unit, service, route and UI tests (Vitest) | 189, all passing | `npm test` · [TESTING.md](TESTING.md) |
 | Browser tests (Playwright, desktop + phone) | 5 specs × 2 devices, with axe and a CSP check | [`e2e/app.spec.ts`](e2e/app.spec.ts) |
 | Coverage floor enforced in CI | 85% statements, 70% branches, 85% functions, 85% lines (now 85.9, 71.6, 86.6, 87.1) | [`vite.config.ts`](vite.config.ts) |
 | Lint | 0 warnings allowed; functions ≤ 40 lines (60 for components), complexity ≤ 8, files ≤ 200 lines | [`eslint.config.js`](eslint.config.js) |

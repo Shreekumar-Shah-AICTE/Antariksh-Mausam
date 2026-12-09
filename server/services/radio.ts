@@ -10,7 +10,7 @@ import type { Snapshot } from '../../shared/contracts/snapshot.js';
 import { RadioScript, Turn, type RadioRequest } from '../../shared/contracts/speech.js';
 import { allowedNumbers, bulletinFacts, ruleBulletin } from '../../shared/domain/bulletin.js';
 import { makesForbiddenClaim } from '../../shared/domain/claims.js';
-import { unknownNumbers } from '../../shared/domain/numbers.js';
+import { asciiDigits, unknownNumbers } from '../../shared/domain/numbers.js';
 import type { Logger, TextModel } from '../ports/index.js';
 import { conditionsView } from './facts.js';
 import { radioSystem } from './prompts.js';
@@ -71,7 +71,15 @@ export async function writeScript(request: RadioRequest, snapshot: Snapshot, dep
     maxOutputTokens: MAX_OUTPUT_TOKENS,
   });
   const script = step.ok && step.value.kind === 'text' ? checkScript(step.value.text, snapshot) : null;
-  if (script !== null) return ok(RadioScript.parse({ ...base, sources: [...base.sources], turns: script.turns, by: 'gemini' }));
+  if (script !== null)
+    return ok(
+      RadioScript.parse({
+        ...base,
+        sources: [...base.sources],
+        turns: script.turns.map((turn) => ({ ...turn, text: asciiDigits(turn.text) })),
+        by: 'gemini',
+      }),
+    );
   deps.log.warn('radio-fallback', { reason: step.ok ? 'check' : step.error.code });
   return ok({ ...base, sources: [...base.sources], turns: ruleBulletin(bulletinFacts(snapshot), request.lang), by: 'rules' });
 }

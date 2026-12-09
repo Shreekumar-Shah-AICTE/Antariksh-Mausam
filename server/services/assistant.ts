@@ -8,7 +8,7 @@ import { ok, type Result } from '../../shared/contracts/result.js';
 import { ruleReply } from '../../shared/domain/answers.js';
 import { allowedNumbers } from '../../shared/domain/bulletin.js';
 import { makesForbiddenClaim } from '../../shared/domain/claims.js';
-import { numbersIn, unknownNumbers } from '../../shared/domain/numbers.js';
+import { asciiDigits, numbersIn, unknownNumbers } from '../../shared/domain/numbers.js';
 import type { Logger, ModelTurn, TextModel } from '../ports/index.js';
 import { assistantSystem, questionBlock } from './prompts.js';
 import { QUOTABLE_NUMBERS } from '../../shared/config/physics.js';
@@ -53,7 +53,7 @@ export async function answer(request: ChatRequest, context: ToolContext, deps: A
       turns.push({ role: 'call', calls: step.value.calls }, { role: 'result', results: outcome.results });
       continue;
     }
-    const text = step.value.text.trim();
+    const text = asciiDigits(step.value.text.trim());
     const allowed = [...allowedNumbers(context.snapshot), ...resultNumbers(gathered), ...QUOTABLE_NUMBERS];
     const unknown = unknownNumbers(text, allowed);
     if (text === '' || unknown.length > 0 || makesForbiddenClaim(text)) {
