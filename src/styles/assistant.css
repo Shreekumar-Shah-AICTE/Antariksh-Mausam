@@ -1,0 +1,196 @@
+.assistant {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.assistant header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.assistant h2 {
+  color: var(--gold);
+  font-size: 1.3rem;
+  margin: 0;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.msg {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius);
+}
+
+.msg-user {
+  justify-self: end;
+  max-width: 85%;
+  background: var(--teal);
+  color: var(--on-accent);
+}
+
+.msg-model {
+  background: var(--surface-2);
+}
+
+.msg-intro,
+.thinking,
+.msg-meta,
+.did {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.msg-text p {
+  margin: 0 0 0.5rem;
+}
+
+.answer-card {
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+
+.card-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.card-value {
+  margin: 0.2rem 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.composer {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.composer input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0.5rem 0.9rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.composer input::placeholder {
+  color: var(--muted);
+}
+
+.fab {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 30;
+  min-height: 52px;
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--on-accent);
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+
+.presenter-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  z-index: 35;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.25rem;
+  width: min(960px, calc(100% - 2rem));
+  padding: 0.75rem 1rem;
+  background: var(--surface-2);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.presenter-bar p {
+  margin: 0;
+}
+
+.presenter-bar .keys,
+.presenter-bar .step {
+  color: var(--muted);
+}
+
+.presenter-buttons,
+.tour-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: end;
+}
+
+body.presenting {
+  font-size: 1.2rem;
+}
+
+body.presenting .fab {
+  display: none;
+}
+
+.spotlight {
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 0 60px rgb(255 200 87 / 25%);
+}
+
+.tour {
+  max-width: 480px;
+  padding: 1.5rem;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+}
+
+.tour::backdrop {
+  background: rgb(7 11 26 / 70%);
+}
+
+.tour-step {
+  color: var(--muted);
+}
+
+.assistant h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.assistant h2 .logo {
+  width: 28px;
+  height: 28px;
+}
+
+.msg-text ul {
+  margin: 0 0 0.5rem;
+  padding-left: 1.1rem;
+}

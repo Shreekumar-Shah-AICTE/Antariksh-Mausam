@@ -1,0 +1,132 @@
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  padding: 0.6rem clamp(1rem, 3vw, 2rem);
+  background: rgb(7 11 26 / 92%);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.brand strong {
+  display: block;
+  color: var(--gold);
+  font-size: 1.15rem;
+}
+
+.brand small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.logo {
+  width: 40px;
+  height: 40px;
+}
+
+.topbar nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topbar nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.topbar nav a:hover {
+  color: var(--gold);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.shell {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1.25rem clamp(1rem, 3vw, 2rem) 6rem;
+}
+
+main {
+  min-width: 0;
+}
+
+.section {
+  margin: 0 0 1.5rem;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: box-shadow 0.3s;
+}
+
+.intro {
+  color: var(--muted);
+  max-width: 70ch;
+}
+
+.footer {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1.5rem clamp(1rem, 3vw, 2rem) 6rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+@media (width >= 1100px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    align-items: start;
+  }
+
+  .assistant {
+    position: sticky;
+    top: 84px;
+    height: calc(100vh - 100px);
+  }
+
+  .assistant .close,
+  .fab {
+    display: none;
+  }
+}
+
+@media (width < 1100px) {
+  .assistant {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+  }
+
+  /* Higher specificity than the base .assistant rule, which loads later. */
+  .assistant:not(.open) {
+    display: none;
+  }
+}

@@ -1,0 +1,33 @@
+/* Design tokens. Colour pairs used for text are checked for WCAG AA contrast in src/contrast.test.ts. */
+:root {
+  color-scheme: dark;
+  --bg: #070b1a;
+  --surface: #0f1630;
+  --surface-2: #151e3d;
+  --line: #2a3563;
+  --text: #e8ecf8;
+  --muted: #b4bdd8;
+  --gold: #ffc857;
+  --teal: #4fe3d0;
+  --violet: #b79cff;
+  --quiet: #5be49b;
+  --active: #ffd166;
+  --storm: #ff9f43;
+  --severe: #ff5d73;
+  --on-accent: #070b1a;
+  --radius: 14px;
+  --radius-small: 8px;
+  --gap: 1rem;
+  --target: 44px;
+  --font-latin: 'Space Grotesk', system-ui, sans-serif;
+  --shadow: 0 10px 30px rgb(0 0 0 / 35%);
+}
+
+/* Each script gets its own face, wherever its lang attribute appears (page, buttons, transcripts). */
+:lang(hi) {
+  font-family: 'Hind', var(--font-latin);
+}
+
+:lang(gu) {
+  font-family: 'Hind Vadodara', var(--font-latin);
+}

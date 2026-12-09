@@ -1,0 +1,176 @@
+.replay {
+  margin-top: 1rem;
+}
+
+.replay-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.readout {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.scrubber {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+}
+
+.scrubber input {
+  width: 100%;
+  min-height: var(--target);
+  accent-color: var(--gold);
+}
+
+.narration {
+  min-height: 1.6em;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.moments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moments .passed button {
+  border-color: var(--gold);
+}
+
+.radio-deck {
+  display: grid;
+  gap: 1rem;
+}
+
+.radio-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.equalizer {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  height: 36px;
+}
+
+.equalizer span {
+  width: 6px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--teal);
+}
+
+.on-air .equalizer span {
+  animation: eq 0.9s ease-in-out infinite alternate;
+}
+
+.on-air .equalizer span:nth-child(2n) {
+  animation-delay: -0.3s;
+  background: var(--gold);
+}
+
+.on-air .equalizer span:nth-child(3n) {
+  animation-delay: -0.6s;
+  background: var(--violet);
+}
+
+.radio-status:empty {
+  display: none;
+}
+
+.transcript ol {
+  padding-left: 1.2rem;
+}
+
+.turn-host strong {
+  color: var(--gold);
+}
+
+.turn-scientist strong {
+  color: var(--teal);
+}
+
+.learn-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (width >= 900px) {
+  .learn-grid {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+}
+
+.g-ladder {
+  padding-left: 1.2rem;
+}
+
+.glossary div {
+  margin-bottom: 0.6rem;
+}
+
+.glossary dt {
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.glossary dd {
+  margin: 0;
+}
+
+.quiz {
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.quiz fieldset {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.quiz legend {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.quiz-step {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.option {
+  text-align: left;
+  border-radius: var(--radius-small);
+}
+
+.option.correct {
+  border-color: var(--quiet);
+}
+
+.right {
+  color: var(--quiet);
+}
+
+.wrong {
+  color: var(--active);
+}
+
+.score {
+  font-size: 1.4rem;
+  font-weight: 700;
+}

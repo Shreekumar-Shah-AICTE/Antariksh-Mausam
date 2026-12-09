@@ -1,0 +1,59 @@
+@keyframes travel {
+  from {
+    transform: translateX(0);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  to {
+    transform: translateX(290px);
+    opacity: 0.2;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes eq {
+  from {
+    height: 6px;
+  }
+
+  to {
+    height: 34px;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .dot-0 {
+    transform: translateX(60px);
+  }
+
+  .dot-1 {
+    transform: translateX(150px);
+  }
+
+  .dot-2 {
+    transform: translateX(240px);
+  }
+}
