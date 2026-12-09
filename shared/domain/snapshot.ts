@@ -9,6 +9,7 @@ import type { ForecastDay, Snapshot } from '../contracts/snapshot.js';
 import { latestHeadlines } from './alerts.js';
 import { minutesFromL1 } from './arrival.js';
 import { kpBars, latestMeasured, utc } from './kp.js';
+import type { ScaleLevel } from '../config/scales.js';
 import { flareFlux, gLevel, kpLabel, rLevel, sLevel, toLevel } from './scale.js';
 import { busiest, waveStates } from './waves.js';
 
@@ -71,6 +72,36 @@ function timesOf(input: Readings, now: string) {
   return { flare: utc(flare?.time_tag ?? now), wind: utc(wind?.time_tag ?? now), scales: stampOf(input.scales, now) };
 }
 
+/** NOAA's own current level ("0" in noaa-scales.json), or null when it sent none. */
+function officialNow(scales: NoaaScales, key: 'R' | 'S' | 'G'): ScaleLevel | null {
+  const text = scales['0']?.[key].Scale ?? null;
+  return text === null || text.trim() === '' || Number.isNaN(Number(text)) ? null : toLevel(Number(text));
+}
+
+interface Measured {
+  readonly level: ScaleLevel;
+  readonly source: Observed;
+  readonly at: string;
+}
+
+/**
+ * Each R, S and G level as NOAA published it (with NOAA's time), or, when NOAA's scales feed is
+ * missing, worked out from the measurement with NOAA's thresholds (with the measurement's time).
+ */
+function scaleFacts(input: Readings, m: ReturnType<typeof measure>): Snapshot['scales'] {
+  const pick = (key: 'R' | 'S' | 'G', measured: Measured) => {
+    const official = officialNow(input.scales, key);
+    return official === null
+      ? { value: measured.level, ...observed(measured.source, measured.at) }
+      : { value: official, ...observed('noaa-swpc', m.times.scales) };
+  };
+  return {
+    R: pick('R', { level: m.levels.r, source: 'noaa-goes', at: m.times.flare }),
+    S: pick('S', { level: m.levels.s, source: 'noaa-goes', at: m.protons.at }),
+    G: pick('G', { level: m.levels.g, source: 'noaa-swpc', at: m.kp.t }),
+  };
+}
+
 /** The measured values the snapshot is built from, each with its own time. */
 function measure(input: Readings, now: string) {
   const bars = kpBars(input.kp);
@@ -93,16 +124,20 @@ function alertsOf(input: Readings): Snapshot['alerts'] {
 /** Assembles the snapshot. O(n) in the Kp rows and alerts. */
 export function buildSnapshot(input: Readings, recorded: readonly string[], now: string): Snapshot {
   const m = measure(input, now);
-  const waves = waveStates({ ...m.levels, kp: m.kp.kp, windSpeed: m.solar.speed, bz: m.solar.bz });
+  const scales = scaleFacts(input, m);
+  const waves = waveStates({
+    r: toLevel(scales.R.value),
+    s: toLevel(scales.S.value),
+    g: toLevel(scales.G.value),
+    kp: m.kp.kp,
+    windSpeed: m.solar.speed,
+    bz: m.solar.bz,
+  });
   return {
     generatedAt: now,
     recorded: [...recorded],
     headline: { value: { state: busiest([waves.light.state, waves.particles.state, waves.cloud.state]) }, ...explained(now) },
-    scales: {
-      R: { value: m.levels.r, ...observed('noaa-goes', m.times.flare) },
-      S: { value: m.levels.s, ...observed('noaa-goes', m.protons.at) },
-      G: { value: m.levels.g, ...observed('noaa-swpc', m.kp.t) },
-    },
+    scales,
     forecast: { value: forecastDays(input.scales), source: 'noaa-swpc', at: m.times.scales, kind: 'official-forecast' },
     kp: { value: { now: m.kp.kp, label: kpLabel(m.kp.kp) }, ...observed('noaa-swpc', m.kp.t) },
     kpSeries: { value: m.bars, ...observed('noaa-swpc', m.kp.t) },

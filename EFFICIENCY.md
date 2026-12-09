@@ -9,8 +9,8 @@ The app should feel instant on a mid-range phone on 4G, and cost as little Gemin
 | `GET /api/snapshot` | Vercel CDN (`s-maxage`, then `stale-while-revalidate` for 5× as long) | 60 s | NOAA feeds update every 1–5 minutes |
 | `GET /api/india` | Vercel CDN | 1 h | INTERMAGNET publishes Indian minute data about a day late |
 | The built snapshot (all seven feeds) | Redis, inside the snapshot service | 60 s | a cold function reuses what another one just read and built |
-| Chat answers | Redis, key = SHA-256 of the request and the snapshot time | 5 min | the same starter question about the same data costs one Gemini call |
-| Radio scripts | Redis, same keying | 10 min | one script per language, style and level |
+| Chat answers | Redis, key = SHA-256 of the question (language, level and conversation) | 5 min | a starter question costs one Gemini call however many people ask it; the answer shows the time of its data |
+| Radio scripts | Redis, key = SHA-256 of language, style and level | 10 min | one script per language, style and level |
 | Static assets | browser, `max-age=31536000, immutable` | 1 year | file names carry a content hash |
 
 Only answers written by Gemini are cached; a built-in fallback answer is cheap to redo and shouldn't hide a recovered model. Lifetimes live in `CACHE_SECONDS` (`shared/config/timing.ts`); the decorator is `server/decorators/cached.ts`.

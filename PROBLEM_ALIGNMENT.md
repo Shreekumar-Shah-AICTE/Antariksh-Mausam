@@ -33,6 +33,6 @@ The brief (Space: Space Weather Dashboard) asks for a dashboard that turns compl
 
 | Brief | How | Code | Test |
 | --- | --- | --- | --- |
-| Show actual levels and timestamps | Levels and times are copied from NOAA's own fields, never computed by the AI; every fact is typed with its source, time and kind ([ADR 0002](docs/adr/0002-provenance-as-a-type.md)) | `shared/contracts/provenance.ts`, `shared/domain/snapshot.ts` | `server/routes.test.ts` |
+| Show actual levels and timestamps | R, S and G levels and times come from NOAA's own scales feed (if it is down, NOAA's thresholds are applied to the measurements, with the measurement's time); readings keep their own NOAA timestamps; the AI never writes them; every fact is typed with its source, time and kind ([ADR 0002](docs/adr/0002-provenance-as-a-type.md)) | `shared/contracts/provenance.ts`, `shared/domain/snapshot.ts` | `shared/domain/snapshot.test.ts`, `server/routes.test.ts` |
 | Separate observed, forecast and our explanation | Three badges everywhere: Observed, Official forecast, Our explanation | `src/ui/Provenance.tsx` | `src/app/App.test.tsx` |
 | No unsupported claims about outages, GPS failure or health | Every AI text is checked for invented numbers and forbidden claims before it is shown; otherwise a built-in answer from the same data ([ADR 0003](docs/adr/0003-ai-explains-code-decides.md)) | `shared/domain/claims.ts`, `shared/domain/numbers.ts` | `shared/domain/claims.test.ts`, `server/services/assistant.test.ts` |

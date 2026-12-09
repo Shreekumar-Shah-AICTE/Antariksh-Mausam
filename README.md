@@ -16,7 +16,7 @@ Built for the brief's target users: **students, educators, amateur astronomy com
 
 | What | Number | Where to check |
 | --- | --- | --- |
-| Unit, service, route and UI tests (Vitest) | 186, all passing | `npm test` · [TESTING.md](TESTING.md) |
+| Unit, service, route and UI tests (Vitest) | 188, all passing | `npm test` · [TESTING.md](TESTING.md) |
 | Browser tests (Playwright, desktop + phone) | 5 specs × 2 devices, with axe and a CSP check | [`e2e/app.spec.ts`](e2e/app.spec.ts) |
 | Coverage floor enforced in CI | 85% statements, 70% branches, 85% functions, 85% lines (now 85.8, 71.0, 86.5, 87.1) | [`vite.config.ts`](vite.config.ts) |
 | Lint | 0 warnings allowed; functions ≤ 40 lines (60 for components), complexity ≤ 8, files ≤ 200 lines | [`eslint.config.js`](eslint.config.js) |
@@ -66,7 +66,7 @@ Also: three explain levels (Kid, Student, Scientist), a presenter mode for live 
 | Optional: glossary | 7 terms in 3 languages | `src/features/learn/Learn.tsx` | `tests/copy.test.ts` |
 | Optional: classroom mode / quiz / Sun-Earth diagram | Quiz, explain levels, presenter mode | `src/features/learn/Quiz.tsx`, `src/features/presenter/` | `src/features/features.test.tsx`, `src/app/App.test.tsx` |
 | Optional: compare events over time | Two recorded storms (May 2024, January 2026) to switch between and set against today's Kp | `src/features/replay/`, `shared/domain/replay.ts` | `shared/domain/replay.test.ts` |
-| Safety: actual levels and timestamps | Levels and times copied from NOAA, never invented | `shared/domain/snapshot.ts` | `server/routes.test.ts` |
+| Safety: actual levels and timestamps | R, S and G levels and their times are NOAA's own, from its scales feed (if that feed is down, NOAA's thresholds are applied to the measurements); never written by the AI | `shared/domain/snapshot.ts` | `shared/domain/snapshot.test.ts`, `server/routes.test.ts` |
 | Safety: no outage, GPS or health claims | Every AI text checked by `makesForbiddenClaim` and `unknownNumbers` | `shared/domain/claims.ts`, `shared/domain/numbers.ts` | `shared/domain/claims.test.ts`, `server/services/assistant.test.ts` |
 | Safety: observed vs forecast vs explanation | Provenance on every fact | `shared/contracts/provenance.ts` | `src/app/App.test.tsx` |
 
@@ -128,7 +128,7 @@ Client IPs are hashed with a secret salt before use. Headers from `vercel.json`:
 
 ## Efficiency
 
-- **Caching in three places:** the Vercel CDN (`s-maxage` 60 s for the snapshot, 1 h for India), Redis for upstream feeds, and Redis for AI answers keyed by a hash of the request and the snapshot, so the same starter question about the same data costs one Gemini call. Only Gemini answers are cached; a fallback is cheap to redo.
+- **Caching in three places:** the Vercel CDN (`s-maxage` 60 s for the snapshot, 1 h for India), Redis for the built snapshot (60 s), and Redis for AI answers keyed by a hash of the question (5 min for chat, 10 min for radio scripts), so a starter question costs one Gemini call however many people ask it. Each answer shows the time of the data it used. Only Gemini answers are cached; a fallback is cheap to redo.
 - **Time budgets that nest:** browser timeout > server budget > function `maxDuration` (chat 28 s > 24 s > 30 s; speech 55 s > 50 s > 60 s).
 - **Small and fast:** no chart library (hand-drawn SVG), fonts self-hosted per script, 138 KB of gzipped JavaScript in total. Feeds are read in parallel; requests are aborted when a newer one starts.
 

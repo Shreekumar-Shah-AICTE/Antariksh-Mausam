@@ -91,8 +91,11 @@ interface Asked<R> {
   readonly current: Snapshot;
 }
 
-/** Same question about the same snapshot: one model call, shared. Only Gemini answers are kept; a fallback is cheap to redo. */
-const askedKey = <R>({ request, current }: Asked<R>): string => JSON.stringify([request, current.generatedAt]);
+/**
+ * The same question within the cache lifetime costs one model call, shared by every visitor. The data only moves a little in
+ * a few minutes, and each answer carries its own "data as of" time. Only Gemini answers are kept; a fallback is cheap to redo.
+ */
+const askedKey = <R>({ request }: Asked<R>): string => JSON.stringify(request);
 
 /** The assistant and the radio writer, each behind a per-input answer cache. */
 function aiAnswers(deps: { text: TextModel; cache: Cache; log: Logger; india: () => Promise<Result<IndiaReport>> }) {
@@ -102,7 +105,7 @@ function aiAnswers(deps: { text: TextModel; cache: Cache; log: Logger; india: ()
       ({ request, current }: Asked<ChatRequest>) => answer(request, assistantContext(current, india), { model, log }),
       cache,
       {
-        prefix: 'chat:v1',
+        prefix: 'chat:v2',
         ttlSeconds: CACHE_SECONDS.chatAnswer,
         schema: ChatReply,
         keep: (reply) => reply.by === 'gemini',
@@ -110,7 +113,7 @@ function aiAnswers(deps: { text: TextModel; cache: Cache; log: Logger; india: ()
       },
     ),
     radio: cachedByInput(({ request, current }: Asked<RadioRequest>) => writeScript(request, current, { model, log }), cache, {
-      prefix: 'radio:v1',
+      prefix: 'radio:v2',
       ttlSeconds: CACHE_SECONDS.radioScript,
       schema: RadioScript,
       keep: (script) => script.by === 'gemini',
