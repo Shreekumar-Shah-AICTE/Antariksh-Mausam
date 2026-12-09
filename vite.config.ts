@@ -55,6 +55,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text-summary', 'json-summary'],
+      // The floor CI enforces; raise it as tests are added, never lower it.
+      thresholds: { statements: 85, branches: 70, functions: 85, lines: 85 },
       include: ['src/**/*.{ts,tsx}', 'server/**/*.ts', 'shared/**/*.ts', 'api/**/*.ts'],
       exclude: ['**/*.test.{ts,tsx}', 'src/test/**', 'server/test/**', 'shared/test/**', 'src/main.tsx', 'src/vite-env.d.ts'],
     },
