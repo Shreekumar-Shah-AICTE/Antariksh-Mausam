@@ -18,7 +18,10 @@ export interface BulletinFacts {
 
 export interface BulletinPhrases {
   readonly states: Readonly<Record<WaveState, string>>;
-  readonly intro: (state: string) => string;
+  /** The radio greeting, said once at the start of a bulletin. */
+  readonly greeting: string;
+  /** One sentence on today's overall state; opens both the bulletin and the built-in chat answer. */
+  readonly now: (state: string) => string;
   readonly kp: (facts: BulletinFacts) => string;
   readonly wind: (facts: BulletinFacts) => string;
   readonly flare: (facts: BulletinFacts) => string;
@@ -31,7 +34,8 @@ const s = String;
 export const BULLETIN_PHRASES: Readonly<Record<Language, BulletinPhrases>> = {
   en: {
     states: { quiet: 'quiet', active: 'a little active', storm: 'stormy', severe: 'very stormy' },
-    intro: (state) => `Namaste! This is Antariksh Radio with your space weather update. Right now, space weather is ${state}.`,
+    greeting: 'Namaste! This is Antariksh Radio with your space weather update.',
+    now: (state) => `Right now, space weather is ${state}.`,
     kp: (f) => `Earth's magnetic activity index, Kp, is ${f.kp}${f.g > 0 ? `, a G${s(f.g)} geomagnetic storm.` : ', below storm level.'}`,
     wind: (f) =>
       `The solar wind is blowing at ${s(f.windSpeed)} kilometres per second. What our monitors at L1 measure now reaches Earth in about ${s(f.arrivalMinutes)} minutes.`,
@@ -42,7 +46,8 @@ export const BULLETIN_PHRASES: Readonly<Record<Language, BulletinPhrases>> = {
   },
   hi: {
     states: { quiet: 'शांत', active: 'थोड़ा सक्रिय', storm: 'तूफ़ानी', severe: 'बहुत तूफ़ानी' },
-    intro: (state) => `नमस्ते! यह है अंतरिक्ष रेडियो, आपका अंतरिक्ष मौसम समाचार। इस समय अंतरिक्ष का मौसम ${state} है।`,
+    greeting: 'नमस्ते! यह है अंतरिक्ष रेडियो, आपका अंतरिक्ष मौसम समाचार।',
+    now: (state) => `इस समय अंतरिक्ष का मौसम ${state} है।`,
     kp: (f) =>
       `पृथ्वी की चुंबकीय हलचल का सूचकांक, Kp, अभी ${f.kp} है${f.g > 0 ? `, यानी G${s(f.g)} स्तर का भू-चुंबकीय तूफ़ान।` : ', जो तूफ़ान के स्तर से नीचे है।'}`,
     wind: (f) =>
@@ -54,7 +59,8 @@ export const BULLETIN_PHRASES: Readonly<Record<Language, BulletinPhrases>> = {
   },
   gu: {
     states: { quiet: 'શાંત', active: 'થોડું સક્રિય', storm: 'તોફાની', severe: 'ખૂબ તોફાની' },
-    intro: (state) => `નમસ્તે! આ છે અંતરિક્ષ રેડિયો, તમારા અવકાશ હવામાનના સમાચાર. અત્યારે અવકાશનું હવામાન ${state} છે.`,
+    greeting: 'નમસ્તે! આ છે અંતરિક્ષ રેડિયો, તમારા અવકાશ હવામાનના સમાચાર.',
+    now: (state) => `અત્યારે અવકાશનું હવામાન ${state} છે.`,
     kp: (f) =>
       `પૃથ્વીની ચુંબકીય હલચલનો સૂચકાંક, Kp, અત્યારે ${f.kp} છે${f.g > 0 ? `, એટલે કે G${s(f.g)} સ્તરનું ભૂ-ચુંબકીય તોફાન.` : ', જે તોફાનના સ્તરથી નીચે છે.'}`,
     wind: (f) =>

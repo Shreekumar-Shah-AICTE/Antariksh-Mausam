@@ -24,7 +24,7 @@ export function bulletinFacts(snapshot: Snapshot): BulletinFacts {
 export function ruleBulletin(facts: BulletinFacts, lang: Language): Turn[] {
   const say = BULLETIN_PHRASES[lang];
   return [
-    { speaker: 'host', text: say.intro(say.states[facts.state]) },
+    { speaker: 'host', text: `${say.greeting} ${say.now(say.states[facts.state])}` },
     { speaker: 'scientist', text: say.kp(facts) },
     { speaker: 'scientist', text: say.wind(facts) },
     { speaker: 'host', text: say.flare(facts) },

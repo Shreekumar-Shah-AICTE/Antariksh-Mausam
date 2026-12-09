@@ -61,6 +61,7 @@ describe('assistant', () => {
   it('answers with the rules when the model is down, and stops calling tools after a few rounds', async () => {
     const down = await answer(ask('Hi'), context(), { model: scriptedModel([]), log: quietLog });
     expect(down.ok && down.value.by).toBe('rules');
+    expect(down.ok && down.value.text).toMatch(/^Right now, space weather is /u);
     const loop = scriptedModel(Array.from({ length: 20 }, () => called('get_current_conditions')));
     const looped = await answer(ask('Hi'), context(), { model: loop, log: quietLog });
     expect(looped.ok && looped.value.by).toBe('rules');
