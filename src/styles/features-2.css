@@ -174,3 +174,48 @@
   font-size: 1.4rem;
   font-weight: 700;
 }
+
+.alerts-block {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.alerts-block h3,
+.alerts-block p {
+  margin: 0;
+}
+
+.alert-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alert-list li {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.alert-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.alert-title code {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.alerts-block .muted {
+  color: var(--muted);
+}

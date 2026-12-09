@@ -103,6 +103,14 @@ export const en = {
     s: 'Radiation storm S1+',
     stormLine: 'G1 storm line (Kp 5)',
   },
+  alerts: {
+    title: 'Latest messages from NOAA',
+    intro:
+      'The newest official messages, word for word. Warnings and watches are forecasts; alerts and summaries report what was measured.',
+    none: 'NOAA has issued no alerts in the last few days.',
+    explain: 'Explain this',
+    question: (title: string) => `Explain this NOAA message in simple words: "${title}"`,
+  },
   india: {
     title: "India lens: Hyderabad's magnetic needle",
     intro:

@@ -82,6 +82,13 @@ export const gu = {
     s: 'કિરણોત્સર્ગ વાવાઝોડું S1+',
     stormLine: 'G1 વાવાઝોડા રેખા (Kp 5)',
   },
+  alerts: {
+    title: 'NOAA ના તાજા સંદેશ',
+    intro: 'સૌથી નવા સત્તાવાર સંદેશ, NOAA એ લખ્યા એમ જ. Warning અને Watch આગાહી છે; Alert અને Summary જણાવે છે કે શું મપાયું.',
+    none: 'છેલ્લા થોડા દિવસોમાં NOAA એ કોઈ અલર્ટ જારી કર્યો નથી.',
+    explain: 'આ સમજાવો',
+    question: (title: string) => `આ NOAA સંદેશ સરળ શબ્દોમાં સમજાવો: "${title}"`,
+  },
   india: {
     title: 'ભારત: હૈદરાબાદની ચુંબકીય સોય',
     intro:

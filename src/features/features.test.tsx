@@ -5,6 +5,7 @@ import { RECORDED_READINGS } from '../../shared/data/recorded.js';
 import { buildSnapshot } from '../../shared/domain/snapshot.js';
 import { renderInApp } from '../test/render.js';
 import { fakeApi } from '../test/server.js';
+import { LatestAlerts } from './alerts/LatestAlerts.js';
 import { Learn } from './learn/Learn.js';
 import { AntarikshRadio } from './radio/AntarikshRadio.js';
 import { StormReplay } from './replay/StormReplay.js';
@@ -75,5 +76,31 @@ describe('tour', () => {
     expect(screen.getByRole('dialog')).toBeVisible();
     await user.click(screen.getByRole('button', { name: /skip|close/iu }));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('latest NOAA messages', () => {
+  it('lists each message word for word with its source and time, and asks the assistant to explain one', async () => {
+    expect(snapshot.alerts.length).toBeGreaterThan(0);
+    const onAsk = vi.fn();
+    const user = userEvent.setup();
+    renderInApp(<LatestAlerts alerts={snapshot.alerts} onAsk={onAsk} />);
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(snapshot.alerts.length);
+    const [firstAlert] = snapshot.alerts;
+    if (firstAlert === undefined) throw new Error('no alert');
+    expect(screen.getByText(firstAlert.value.title)).toHaveAttribute('lang', 'en');
+    expect(items[0]).toHaveTextContent(/NOAA Space Weather Prediction Center/u);
+    const [explain] = screen.getAllByRole('button', { name: /explain this/iu });
+    if (explain === undefined) throw new Error('no button');
+    expect(explain).toHaveAccessibleDescription(new RegExp(firstAlert.value.code, 'u'));
+    await user.click(explain);
+    expect(onAsk).toHaveBeenCalledWith(expect.stringContaining(firstAlert.value.title));
+  });
+
+  it('says so plainly when NOAA has issued nothing recently', () => {
+    renderInApp(<LatestAlerts alerts={[]} onAsk={vi.fn()} />);
+    expect(screen.queryByRole('list')).toBeNull();
+    expect(document.body).toHaveTextContent(/issued no alerts/iu);
   });
 });

@@ -87,7 +87,7 @@ function Shell() {
       <div className="shell">
         <main id="main" tabIndex={-1}>
           <Hero snapshot={live.data} offline={live.offline} onAsk={askAndOpen} onShare={share} />
-          {live.data === null ? null : <Dashboard snapshot={live.data} />}
+          {live.data === null ? null : <Dashboard snapshot={live.data} onAsk={askAndOpen} />}
           <IndiaLens india={india.data} />
           <StormReplay />
           <AntarikshRadio snapshot={live.data} />
