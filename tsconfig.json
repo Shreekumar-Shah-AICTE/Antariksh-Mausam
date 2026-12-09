@@ -1,0 +1,11 @@
+{
+  "//": "Server side: Vercel functions (api/), server layers, shared config, contracts and domain (Node ESM, explicit .js imports).",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "resolveJsonModule": true,
+    "types": ["node"]
+  },
+  "include": ["api", "server", "shared", "tests"]
+}
