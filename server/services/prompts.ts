@@ -16,8 +16,12 @@ const SAFETY =
 /** Neutralises tag-like text so user input can't open or close our delimiters. O(n). */
 export const quoteUserText = (text: string): string => text.replace(/</gu, '‹').replace(/>/gu, '›');
 
+/** For Hindi and Gujarati: write in the language's own script, never in Latin letters. */
+const inScript = (lang: Language): string =>
+  lang === 'en' ? '' : `, written in the ${LANGUAGE_INFO[lang].script} script (never in Latin letters)`;
+
 export function assistantSystem(lang: Language, level: ExplainLevel): string {
-  const language = `${LANGUAGE_INFO[lang].native} (${LANGUAGE_INFO[lang].bcp47})`;
+  const language = `${LANGUAGE_INFO[lang].native} (${LANGUAGE_INFO[lang].bcp47})${inScript(lang)}`;
   return [
     'You are Antariksh, the friendly space weather guide in the Antariksh Mausam app for students, teachers and amateur astronomers in India.',
     `Always answer in ${language}, ${LEVEL_TEXT[level]}.`,
@@ -52,7 +56,7 @@ const LOCAL_WORDS: Readonly<Record<Language, { show: string; forecast: string }>
 export function radioSystem(lang: Language, style: RadioStyle, level: ExplainLevel): string {
   const words = LOCAL_WORDS[lang];
   return [
-    `Write a 30 to 40 second two-voice space weather bulletin for "Antariksh Radio" in ${LANGUAGE_INFO[lang].native} (${LANGUAGE_INFO[lang].bcp47}).`,
+    `Write a 30 to 40 second two-voice space weather bulletin for "Antariksh Radio" in ${LANGUAGE_INFO[lang].native} (${LANGUAGE_INFO[lang].bcp47})${inScript(lang)}.`,
     `Tone: ${STYLE_TEXT[style]}. Audience: ${LEVEL_TEXT[level]}.`,
     `Speakers: "host" (warm presenter) and "scientist" (explains). 4 to 7 short turns, 90 to 120 words in total. Start with "Namaste" and the show name, spelled exactly "${words.show}"; end with a friendly sign-off.`,
     `Use only the facts and numbers in the JSON you are given. Call NOAA forecasts "${words.forecast}". Write numbers as digits. Write everything in the chosen language except Kp, NOAA, L1 and scale names like G1.`,

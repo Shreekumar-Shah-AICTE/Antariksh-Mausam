@@ -3,6 +3,7 @@
  * output); the script must pass the number and safety checks, else the built-in script is used.
  */
 import { z } from 'zod';
+import type { Language } from '../../shared/config/languages.js';
 import { LIMITS } from '../../shared/config/limits.js';
 import { decodeJson } from '../../shared/contracts/json.js';
 import { ok, type Result } from '../../shared/contracts/result.js';
@@ -11,6 +12,7 @@ import { RadioScript, Turn, type RadioRequest } from '../../shared/contracts/spe
 import { allowedNumbers, bulletinFacts, ruleBulletin } from '../../shared/domain/bulletin.js';
 import { makesForbiddenClaim } from '../../shared/domain/claims.js';
 import { asciiDigits, unknownNumbers } from '../../shared/domain/numbers.js';
+import { writtenIn } from '../../shared/domain/script.js';
 import type { Logger, TextModel } from '../ports/index.js';
 import { conditionsView } from './facts.js';
 import { radioSystem } from './prompts.js';
@@ -40,13 +42,13 @@ export const SCRIPT_SCHEMA = {
 
 const MAX_OUTPUT_TOKENS = 2_048;
 
-/** A script passes when it parses, fits one speech request, uses only known numbers and makes no forbidden claim. */
-export function checkScript(text: string, snapshot: Snapshot): z.infer<typeof ScriptShape> | null {
+/** A script passes when it parses, fits one speech request, is in the language's own script, uses only known numbers and makes no forbidden claim. */
+export function checkScript(text: string, snapshot: Snapshot, lang: Language): z.infer<typeof ScriptShape> | null {
   const decoded = decodeJson(text, ScriptShape);
   if (!decoded.ok) return null;
   const words = decoded.value.turns.map((turn) => turn.text).join(' ');
   if (words.length > LIMITS.radio.maxTotalChars) return null;
-  const clean = unknownNumbers(words, allowedNumbers(snapshot)).length === 0 && !makesForbiddenClaim(words);
+  const clean = writtenIn(words, lang) && unknownNumbers(words, allowedNumbers(snapshot)).length === 0 && !makesForbiddenClaim(words);
   return clean ? decoded.value : null;
 }
 
@@ -70,7 +72,7 @@ export async function writeScript(request: RadioRequest, snapshot: Snapshot, dep
     schema: SCRIPT_SCHEMA,
     maxOutputTokens: MAX_OUTPUT_TOKENS,
   });
-  const script = step.ok && step.value.kind === 'text' ? checkScript(step.value.text, snapshot) : null;
+  const script = step.ok && step.value.kind === 'text' ? checkScript(step.value.text, snapshot, request.lang) : null;
   if (script !== null)
     return ok(
       RadioScript.parse({

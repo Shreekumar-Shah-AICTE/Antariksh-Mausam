@@ -10,19 +10,21 @@ const request = { lang: 'hi', style: 'radio', level: 'student' } as const;
 
 describe('Antariksh Radio', () => {
   it('keeps a clean Gemini script', async () => {
-    const model = scriptedModel([said(script('Namaste! Space is calm today.', 'Kp is low, so the sky is quiet.'))]);
+    const model = scriptedModel([said(script('नमस्ते! आज अंतरिक्ष शांत है।', 'Kp कम है, इसलिए आकाश शांत है।'))]);
     const result = await writeScript(request, recordedSnapshot(), { model, log: quietLog });
     expect(result.ok && result.value.by).toBe('gemini');
     expect(result.ok && RadioScript.safeParse(result.value).success).toBe(true);
     expect(model.seen[0]?.schema).toBeDefined();
   });
 
-  it('rejects scripts that are not JSON, too long, invent numbers or predict harm', () => {
+  it('rejects scripts that are not JSON, too long, transliterated, invent numbers or predict harm', () => {
     const snapshot = recordedSnapshot();
-    expect(checkScript('not json', snapshot)).toBeNull();
-    expect(checkScript(script('x'.repeat(300), 'y'.repeat(300), 'z'.repeat(300), 'w'.repeat(301)), snapshot)).toBeNull();
-    expect(checkScript(script('The wind is 987 km/s.'), snapshot)).toBeNull();
-    expect(checkScript(script('GPS will suffer GPS errors tonight.'), snapshot)).toBeNull();
+    expect(checkScript('not json', snapshot, 'en')).toBeNull();
+    expect(checkScript(script('x'.repeat(300), 'y'.repeat(300), 'z'.repeat(300), 'w'.repeat(301)), snapshot, 'en')).toBeNull();
+    expect(checkScript(script('Namaste! antariksh radio ma tamarum swagat chhe.'), snapshot, 'gu')).toBeNull();
+    expect(checkScript(script('The wind is 987 km/s.'), snapshot, 'en')).toBeNull();
+    expect(checkScript(script('GPS will suffer GPS errors tonight.'), snapshot, 'en')).toBeNull();
+    expect(checkScript(script('Space is calm today.', 'Kp is low.'), snapshot, 'en')).not.toBeNull();
     expect('x'.repeat(1201).length).toBeGreaterThan(LIMITS.radio.maxTotalChars);
   });
 
