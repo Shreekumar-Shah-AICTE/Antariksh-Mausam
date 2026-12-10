@@ -6,6 +6,7 @@ on:
   pull_request:
   schedule:
     - cron: '27 3 * * 1'
+  workflow_dispatch:
 
 permissions:
   actions: read
@@ -14,6 +15,9 @@ permissions:
 
 jobs:
   analyze:
+    # Code scanning accepts uploads from public repositories (private ones need GitHub Advanced
+    # Security), so the job is skipped, not failed, while the repository is private.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
