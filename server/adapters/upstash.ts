@@ -64,42 +64,53 @@ export function windowOf(seconds: number): RateWindow {
   return value;
 }
 
-interface LimiterPair {
+interface LimiterSet {
   readonly client: Ratelimit;
+  readonly clientDaily: Ratelimit;
   readonly daily: Ratelimit;
 }
 
-/** Builds the per-client sliding window and the app-wide daily window for one policy. */
-function limiterPair(redis: Redis, policy: LimitPolicy): LimiterPair {
+/** Builds the three windows for one policy: per-client burst (sliding), per-client day and whole-app day. */
+function limiterSet(redis: Redis, policy: LimitPolicy): LimiterSet {
   const base = { redis, analytics: false, ephemeralCache: false as const, timeout: TIMING.storeTimeoutMs };
+  const day = windowOf(SECONDS_PER_DAY);
   return {
     client: new Ratelimit({
       ...base,
       prefix: `${KEY_PREFIX}:rl:${policy.name}`,
       limiter: Ratelimit.slidingWindow(policy.perClient, windowOf(policy.windowSeconds)),
     }),
+    clientDaily: new Ratelimit({
+      ...base,
+      prefix: `${KEY_PREFIX}:cday:${policy.name}`,
+      limiter: Ratelimit.fixedWindow(policy.perClientDaily, day),
+    }),
     daily: new Ratelimit({
       ...base,
       prefix: `${KEY_PREFIX}:day:${policy.name}`,
-      limiter: Ratelimit.fixedWindow(policy.dailyTotal, windowOf(SECONDS_PER_DAY)),
+      limiter: Ratelimit.fixedWindow(policy.dailyTotal, day),
     }),
   };
 }
 
-/** A per-client sliding window and a whole-app daily ceiling for each policy. */
+/**
+ * Three shared windows per policy, checked narrowest first, so one noisy client is stopped by its
+ * own limits before it can use up the whole app's daily allowance.
+ */
 export function redisLimiter(redis: Redis, log: Logger, now: () => number): RateLimiter {
-  const made = new Map<string, LimiterPair>();
-  const limitersFor = (policy: LimitPolicy): LimiterPair => {
-    const pair = made.get(policy.name) ?? limiterPair(redis, policy);
-    made.set(policy.name, pair);
-    return pair;
+  const made = new Map<string, LimiterSet>();
+  const limitersFor = (policy: LimitPolicy): LimiterSet => {
+    const set = made.get(policy.name) ?? limiterSet(redis, policy);
+    made.set(policy.name, set);
+    return set;
   };
   return {
     async check(clientKey, policy) {
-      const { client, daily } = limitersFor(policy);
+      const { client, clientDaily, daily } = limitersFor(policy);
       try {
         for (const [reason, limiter, key] of [
           ['client', client, clientKey],
+          ['client-daily', clientDaily, clientKey],
           ['daily', daily, 'all'],
         ] as const) {
           const result = await limiter.limit(key);

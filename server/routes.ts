@@ -10,11 +10,11 @@ import { readEnv } from './env.js';
 import { audioRoute, getRoute, jsonRoute } from './http/route.js';
 import type { LimitPolicy } from './ports/index.js';
 
-/** Per-client and whole-app limits for each AI route, counted in Redis. */
+/** Per-client (burst and daily) and whole-app limits for each AI route, counted in Redis. */
 export const POLICIES = {
-  chat: { name: 'chat', perClient: 12, windowSeconds: 60, dailyTotal: 2_000 },
-  radio: { name: 'radio', perClient: 4, windowSeconds: 60, dailyTotal: 400 },
-  speak: { name: 'speak', perClient: 8, windowSeconds: 60, dailyTotal: 800 },
+  chat: { name: 'chat', perClient: 12, windowSeconds: 60, perClientDaily: 150, dailyTotal: 2_000 },
+  radio: { name: 'radio', perClient: 4, windowSeconds: 60, perClientDaily: 30, dailyTotal: 400 },
+  speak: { name: 'speak', perClient: 8, windowSeconds: 60, perClientDaily: 60, dailyTotal: 800 },
 } as const satisfies Readonly<Record<string, LimitPolicy>>;
 
 export type Handler = (request: Request) => Promise<Response>;

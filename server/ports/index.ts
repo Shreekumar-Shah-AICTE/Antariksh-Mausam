@@ -75,17 +75,18 @@ export interface Cache {
   set(key: string, value: string, ttlSeconds: number): Promise<void>;
 }
 
-/** A named limit: requests per window per client, plus a daily ceiling for the whole app. */
+/** A named limit: a burst window per client, a daily allowance per client and a daily ceiling for the whole app. */
 export interface LimitPolicy {
   readonly name: string;
   readonly perClient: number;
   readonly windowSeconds: number;
+  readonly perClientDaily: number;
   readonly dailyTotal: number;
 }
 
 export interface LimitDecision {
   readonly allowed: boolean;
-  readonly reason: 'ok' | 'client' | 'daily' | 'unavailable';
+  readonly reason: 'ok' | 'client' | 'client-daily' | 'daily' | 'unavailable';
   readonly retryAfterSeconds: number;
 }
 

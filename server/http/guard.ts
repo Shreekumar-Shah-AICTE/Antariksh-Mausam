@@ -51,9 +51,25 @@ export async function readCapped(request: Request, maxBytes: number): Promise<st
   return text + decoder.decode();
 }
 
-/** A salted hash of the client IP, so the limiter never stores raw addresses. Vercel's edge sets the headers. */
+/** Shared by every request that arrives with no address, so leaving the headers out never earns a fresh allowance. */
+export const UNKNOWN_CLIENT = 'unknown';
+
+/**
+ * The client address the limiter trusts. Vercel's edge sets `x-real-ip` itself and overwrites any
+ * value a client sends. Off Vercel, the last `x-forwarded-for` entry is the one our nearest proxy
+ * added; earlier entries are whatever the client claimed, so they are never used. O(n) in the header.
+ */
+export function clientAddress(headers: Headers): string {
+  const real = headers.get('x-real-ip')?.trim();
+  if (real !== undefined && real !== '') return real;
+  const last = headers.get('x-forwarded-for')?.split(',').at(-1)?.trim();
+  return last !== undefined && last !== '' ? last : UNKNOWN_CLIENT;
+}
+
+/** A salted hash of the client address, so the limiter never stores raw IPs and they can't be brute-forced back. */
 export function clientKey(request: Request, salt: string): string {
-  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  const ip = request.headers.get('x-real-ip') ?? forwarded ?? 'unknown';
-  return createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, CLIENT_KEY_LENGTH);
+  return createHash('sha256')
+    .update(`${salt}:${clientAddress(request.headers)}`)
+    .digest('hex')
+    .slice(0, CLIENT_KEY_LENGTH);
 }

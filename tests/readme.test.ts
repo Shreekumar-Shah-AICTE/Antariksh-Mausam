@@ -21,7 +21,7 @@ describe('README.md', () => {
   it('states the rate limits that the routes enforce', () => {
     for (const policy of Object.values(POLICIES)) {
       expect(README).toContain(
-        `| \`POST /api/${policy.name}\` | ${String(policy.perClient)} per ${String(policy.windowSeconds)} s | ${grouped(policy.dailyTotal)} |`,
+        `| \`POST /api/${policy.name}\` | ${String(policy.perClient)} per ${String(policy.windowSeconds)} s | ${String(policy.perClientDaily)} | ${grouped(policy.dailyTotal)} |`,
       );
     }
   });

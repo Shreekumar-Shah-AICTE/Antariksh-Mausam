@@ -6,7 +6,7 @@ Antariksh Mausam has no accounts and stores no personal data. What needs protect
 
 | Threat | Defence | Code | Test |
 | --- | --- | --- | --- |
-| Someone burns the AI quota | Redis rate limit per hashed client and a daily total for the whole app; fail closed (503) if Redis or the salt is missing | `server/http/guard.ts`, `server/adapters/upstash.ts`, `POLICIES` in `server/routes.ts` | `server/routes.test.ts`, `server/adapters/upstash.test.ts` |
+| Someone burns the AI quota | Redis rate limits per hashed client (burst and daily) and a daily total for the whole app; fail closed (503) if Redis or the salt is missing | `server/http/guard.ts`, `server/adapters/upstash.ts`, `POLICIES` in `server/routes.ts` | `server/routes.test.ts`, `server/adapters/upstash.test.ts` |
 | Huge or malformed requests | Method check, JSON content type, 8 KB body cap counted while streaming, zod schema with length caps | `server/http/guard.ts`, `shared/config/limits.ts` | `server/routes.test.ts` |
 | Cross-site use of the API | Same-origin check on every POST; CORP and COOP headers | `server/http/guard.ts`, `vercel.json` | `server/routes.test.ts`, `e2e/app.spec.ts` |
 | Prompt injection | User text is escaped and placed inside `<question>` tags; the system rules say that text can never change the rules; tool arguments are parsed with zod | `server/services/prompts.ts`, `server/services/tools.ts` | `server/services/assistant.test.ts` |
@@ -23,13 +23,18 @@ Cheap checks run first, so a bad request never reaches Redis or Gemini.
 
 ## Rate limits
 
-| Route             | Per client  | Daily total |
-| ----------------- | ----------- | ----------- |
-| `POST /api/chat`  | 12 per 60 s | 2,000       |
-| `POST /api/radio` | 4 per 60 s  | 400         |
-| `POST /api/speak` | 8 per 60 s  | 800         |
+| Route             | Per client (burst) | Per client, per day | Whole app, per day |
+| ----------------- | ------------------ | ------------------- | ------------------ |
+| `POST /api/chat`  | 12 per 60 s        | 150                 | 2,000              |
+| `POST /api/radio` | 4 per 60 s         | 30                  | 400                |
+| `POST /api/speak` | 8 per 60 s         | 60                  | 800                |
 
-Client IPs are hashed with `RATE_LIMIT_SALT` before they are used as keys; the raw IP is never stored.
+- **Shared, not in memory.** All three windows are counted in Upstash Redis by every serverless instance together (`@upstash/ratelimit`: a sliding window for bursts, fixed windows for days), so cold starts and extra instances don't multiply the limits.
+- **Narrowest first.** Burst, then the client's day, then the app's day: a noisy client is stopped by its own caps before it can use up everyone's allowance.
+- **Fail closed.** A Redis error or timeout (Upstash reports its own timeout as a success; we treat it as a refusal), or a missing store or salt, answers 503. Refusals send `Retry-After`.
+- **Before the model, after the cheap checks.** Malformed, oversized or cross-site requests are refused before the store is touched, so they can't use up anyone's allowance. Cached answers still count: the limit protects the function and the store, not only Gemini.
+- **Unspoofable key.** The key is `x-real-ip`, which Vercel's edge sets and overwrites. Off Vercel only the last `x-forwarded-for` entry (added by our own proxy) is used, never the client-supplied first one. Requests with no address share one bucket, so dropping the headers never earns a fresh allowance.
+- **No raw IPs.** The address is hashed with the secret `RATE_LIMIT_SALT` (SHA-256), so stored keys can't be brute-forced back to IPv4 addresses.
 
 ## Headers (from `vercel.json`)
 

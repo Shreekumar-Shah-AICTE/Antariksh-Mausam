@@ -14,7 +14,7 @@ vi.mock('@upstash/ratelimit', () => ({
 
 const { redisCache, redisLimiter, windowOf } = await import('./upstash.js');
 
-const policy = { name: 'chat', perClient: 2, windowSeconds: 60, dailyTotal: 100 };
+const policy = { name: 'chat', perClient: 2, windowSeconds: 60, perClientDaily: 10, dailyTotal: 100 };
 const NOW = 1_000_000;
 
 beforeEach(() => {
@@ -40,9 +40,24 @@ describe('Redis cache', () => {
 describe('Redis limiter', () => {
   const limiter = () => redisLimiter({} as never, quietLog, () => NOW);
 
-  it('allows when both the client and daily windows allow', async () => {
+  it('allows when the burst, per-client daily and whole-app daily windows all allow', async () => {
     limit.mockResolvedValue({ success: true, reset: NOW });
     expect(await limiter().check('client', policy)).toEqual({ allowed: true, reason: 'ok', retryAfterSeconds: 0 });
+    expect(limit.mock.calls).toEqual([['client'], ['client'], ['all']]);
+  });
+
+  it('stops a client at its own daily allowance before it touches the whole-app window', async () => {
+    limit.mockResolvedValueOnce({ success: true, reset: NOW }).mockResolvedValueOnce({ success: false, reset: NOW + 3_600_000 });
+    expect(await limiter().check('client', policy)).toEqual({ allowed: false, reason: 'client-daily', retryAfterSeconds: 3_600 });
+    expect(limit).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses everyone once the whole-app daily ceiling is reached', async () => {
+    limit
+      .mockResolvedValueOnce({ success: true, reset: NOW })
+      .mockResolvedValueOnce({ success: true, reset: NOW })
+      .mockResolvedValueOnce({ success: false, reset: NOW + 1_000 });
+    expect((await limiter().check('client', policy)).reason).toBe('daily');
   });
 
   it('refuses with the seconds until the window resets', async () => {

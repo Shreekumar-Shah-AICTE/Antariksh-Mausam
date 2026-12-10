@@ -4,7 +4,7 @@ import { ChatReply } from '../shared/contracts/assistant.js';
 import { IndiaReport, Snapshot } from '../shared/contracts/snapshot.js';
 import { RadioScript } from '../shared/contracts/speech.js';
 import { compose } from './compose.js';
-import { routes } from './routes.js';
+import { POLICIES, routes } from './routes.js';
 import { countingLimiter, fakeSpeech, get, post, quietLog, recordedEnv, said, scriptedModel } from './test/fakes.js';
 
 const chatBody = { messages: [{ role: 'user', text: 'Is space calm?' }], lang: 'en', level: 'kid' };
@@ -81,5 +81,14 @@ describe('POST routes', () => {
     const response = await build().chat(post('/api/chat', '{"messages":'));
     const body = JSON.stringify(await response.json());
     expect(body).not.toMatch(/stack|zod|SyntaxError|at \w+ \(/u);
+  });
+});
+
+describe('rate-limit policies', () => {
+  it('nest: a burst fits in a client day, and a client day is a small share of the whole app day', () => {
+    for (const policy of Object.values(POLICIES)) {
+      expect(policy.perClient).toBeLessThan(policy.perClientDaily);
+      expect(policy.perClientDaily * 10).toBeLessThanOrEqual(policy.dailyTotal);
+    }
   });
 });
