@@ -4,6 +4,8 @@
 
 **Live:** https://antariksh-mausam.vercel.app · **Code:** this repository (MIT)
 
+![Antariksh Mausam on a laptop: today's status, the Sun-to-Earth picture and the assistant answering "Can we see auroras from India?" from live NOAA data](docs/screenshots/dashboard.png)
+
 ---
 
 ## Chosen Vertical
@@ -16,9 +18,9 @@ Built for the brief's target users: **students, educators, amateur astronomy com
 
 | What | Number | Where to check |
 | --- | --- | --- |
-| Unit, service, route and UI tests (Vitest) | 218, all passing | `npm test` · [TESTING.md](TESTING.md) |
+| Unit, service, route and UI tests (Vitest) | 226, all passing | `npm test` · [TESTING.md](TESTING.md) |
 | Browser tests (Playwright, desktop + phone) | 5 specs × 2 devices, with axe and a CSP check | [`e2e/app.spec.ts`](e2e/app.spec.ts) |
-| Coverage floor enforced in CI | 93% statements, 77% branches, 91% functions, 95% lines (now 93.9, 77.8, 91.4, 95.1) | [`vite.config.ts`](vite.config.ts) |
+| Coverage floor enforced in CI | 93% statements, 77% branches, 91% functions, 95% lines (now 93.9, 78.1, 91.4, 95.1) | [`vite.config.ts`](vite.config.ts) |
 | Lint | 0 warnings allowed; functions ≤ 40 lines (60 for components), complexity ≤ 8, files ≤ 200 lines | [`eslint.config.js`](eslint.config.js) |
 | JavaScript shipped (gzip) | app 44 KB + React 68 KB + zod 26 KB; CSS 5 KB | `npm run build` |
 | Languages | 3 (English, हिन्दी, ગુજરાતી), every string translated | [`tests/copy.test.ts`](tests/copy.test.ts) |
@@ -65,6 +67,16 @@ Ideas we have not seen in other space-weather dashboards, each one backed by fil
 | **Antariksh Radio** | A two-voice bulletin (host and scientist) in English, Hindi or Gujarati, written from the checked numbers and read with Gemini's multi-speaker voice. The script must pass the number, safety and native-script checks, or the built-in script is used. | [`server/services/radio.ts`](server/services/radio.ts), [`shared/domain/script.ts`](shared/domain/script.ts) |
 | **An assistant that drives the page** | Ask about May 2024 and it opens the replay; ask in Gujarati and the page switches language. It can only name actions from a fixed, schema-checked list. | [`shared/contracts/assistant.ts`](shared/contracts/assistant.ts), [`src/state/stage.tsx`](src/state/stage.tsx) |
 | **Three explain levels** | Kid, Student and Scientist versions of every explanation, in all three languages. | [`shared/config/languages.ts`](shared/config/languages.ts) |
+
+## Screenshots
+
+All taken from the live site on 10 Dec 2026 (a quiet day, so the replay shows the May 2024 storm).
+
+| The three waves, each on NOAA's own scale | India lens: the Hyderabad magnetic needle |
+| --- | --- |
+| ![Three cards: light flash (R scale), particle shower (S scale) and magnetic cloud (G scale), each with its travel time and an Observed label](docs/screenshots/three-waves.png) | ![The day's horizontal-field swing at Hyderabad in nT, its state, and a timeline from the 1859 Colaba record to Aditya-L1](docs/screenshots/india-lens.png) |
+| **Storm replay: May 2024 at its peak (Kp 9, G5)** | **On a phone, in Hindi** |
+| ![The replay slider at the storm's peak: hourly Kp bars and the Alibag needle diving, with jump chips for each key moment](docs/screenshots/storm-replay.png) | <img src="docs/screenshots/phone-hindi.png" alt="The dashboard on a phone with the whole interface in Hindi, in Devanagari script" width="260"> |
 
 ## Problem statement → feature → file → test
 
@@ -130,15 +142,15 @@ Details: [CODE_QUALITY.md](CODE_QUALITY.md).
 
 ## Security
 
-Every POST passes the same gate, in this order: **method → JSON content type → body cap (8 KB, also enforced while streaming) → same origin → zod schema → Redis rate limit (per client and per day for the whole app) → model with timeouts → zod output → number and claim checks.** Errors are typed JSON with no stack traces. Without the Redis store or the salt, AI routes answer 503 (fail closed); rate limits are never kept in memory.
+Every POST passes the same gate, in this order: **method → JSON content type → body cap (8 KB, also enforced while streaming) → same origin → zod schema → Redis rate limit (per client per minute, per client per day, and per day for the whole app) → model with timeouts → zod output → number and claim checks.** Errors are typed JSON with no stack traces. Without the Redis store or the salt, AI routes answer 503 (fail closed); rate limits are never kept in memory.
 
-| Route             | Per client  | Whole app, per day |
-| ----------------- | ----------- | ------------------ |
-| `POST /api/chat`  | 12 per 60 s | 2,000              |
-| `POST /api/radio` | 4 per 60 s  | 400                |
-| `POST /api/speak` | 8 per 60 s  | 800                |
+| Route             | Per client (burst) | Per client, per day | Whole app, per day |
+| ----------------- | ------------------ | ------------------- | ------------------ |
+| `POST /api/chat`  | 12 per 60 s        | 150                 | 2,000              |
+| `POST /api/radio` | 4 per 60 s         | 30                  | 400                |
+| `POST /api/speak` | 8 per 60 s         | 60                  | 800                |
 
-Client IPs are hashed with a secret salt before use. Headers from `vercel.json`: a CSP with no `unsafe-*` (`default-src 'self'`; images also from NASA SDO), HSTS with preload, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, COOP, CORP and a strict `Permissions-Policy` (microphone for voice input only). CI runs CodeQL and `npm audit`; Dependabot is on. Threat model: [SECURITY.md](SECURITY.md).
+The limits live in Upstash Redis, shared by every function instance (a sliding window for bursts, fixed daily windows), and are checked narrowest first, so one noisy client hits its own cap before it can drain the app's. A store error or timeout refuses the request (fail closed). The key is a salted hash of `x-real-ip`, which Vercel's edge sets and overwrites, so a client can't spoof a fresh allowance with a made-up `x-forwarded-for`. Headers from `vercel.json`: a CSP with no `unsafe-*` (`default-src 'self'`; images also from NASA SDO), HSTS with preload, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, COOP, CORP and a strict `Permissions-Policy` (microphone for voice input only). CI runs CodeQL and `npm audit`; Dependabot is on. Threat model: [SECURITY.md](SECURITY.md).
 
 ## Efficiency
 
