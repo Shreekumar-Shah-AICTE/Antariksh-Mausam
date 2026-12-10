@@ -12,7 +12,7 @@ vi.mock('@upstash/ratelimit', () => ({
   ),
 }));
 
-const { redisCache, redisLimiter } = await import('./upstash.js');
+const { redisCache, redisLimiter, windowOf } = await import('./upstash.js');
 
 const policy = { name: 'chat', perClient: 2, windowSeconds: 60, dailyTotal: 100 };
 const NOW = 1_000_000;
@@ -55,5 +55,18 @@ describe('Redis limiter', () => {
     expect((await limiter().check('client', policy)).reason).toBe('unavailable');
     limit.mockRejectedValueOnce(new Error('down'));
     expect((await limiter().check('client', policy)).allowed).toBe(false);
+  });
+});
+
+describe('Rate-limit window', () => {
+  it('formats whole seconds the way Ratelimit expects', () => {
+    expect(windowOf(60)).toBe('60 s');
+    expect(windowOf(86_400)).toBe('86400 s');
+  });
+
+  it('refuses zero, negative, fractional and non-finite windows', () => {
+    for (const bad of [0, -5, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => windowOf(bad)).toThrow(RangeError);
+    }
   });
 });

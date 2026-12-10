@@ -8,10 +8,12 @@ export function readStored(key: string): string | null {
   }
 }
 
-export function writeStored(key: string, value: string): void {
+/** Returns false when storage is unavailable; the choice still applies for this visit. */
+export function writeStored(key: string, value: string): boolean {
   try {
     window.localStorage.setItem(key, value);
+    return true;
   } catch {
-    // Storage is optional: the choice still applies for this visit.
+    return false;
   }
 }

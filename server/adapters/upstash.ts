@@ -50,6 +50,20 @@ const REFUSED: LimitDecision = { allowed: false, reason: 'unavailable', retryAft
 const SECONDS_PER_DAY = 86_400;
 const MS = 1_000;
 
+/** Ratelimit's window string, e.g. "60 s". */
+export type RateWindow = `${number} s`;
+
+function isWindow(value: string): value is RateWindow {
+  return /^[1-9]\d* s$/.test(value);
+}
+
+/** Builds Ratelimit's window string in one place and refuses anything that is not a positive whole number of seconds. */
+export function windowOf(seconds: number): RateWindow {
+  const value = `${String(seconds)} s`;
+  if (!isWindow(value)) throw new RangeError(`Rate-limit window must be a positive whole number of seconds, got ${String(seconds)}`);
+  return value;
+}
+
 interface LimiterPair {
   readonly client: Ratelimit;
   readonly daily: Ratelimit;
@@ -58,20 +72,18 @@ interface LimiterPair {
 /** Builds the per-client sliding window and the app-wide daily window for one policy. */
 function limiterPair(redis: Redis, policy: LimitPolicy): LimiterPair {
   const base = { redis, analytics: false, ephemeralCache: false as const, timeout: TIMING.storeTimeoutMs };
-  /* eslint-disable @typescript-eslint/restrict-template-expressions -- Ratelimit's Duration type is a `${number} s` template. */
   return {
     client: new Ratelimit({
       ...base,
       prefix: `${KEY_PREFIX}:rl:${policy.name}`,
-      limiter: Ratelimit.slidingWindow(policy.perClient, `${policy.windowSeconds} s`),
+      limiter: Ratelimit.slidingWindow(policy.perClient, windowOf(policy.windowSeconds)),
     }),
     daily: new Ratelimit({
       ...base,
       prefix: `${KEY_PREFIX}:day:${policy.name}`,
-      limiter: Ratelimit.fixedWindow(policy.dailyTotal, `${SECONDS_PER_DAY} s`),
+      limiter: Ratelimit.fixedWindow(policy.dailyTotal, windowOf(SECONDS_PER_DAY)),
     }),
   };
-  /* eslint-enable @typescript-eslint/restrict-template-expressions */
 }
 
 /** A per-client sliding window and a whole-app daily ceiling for each policy. */
