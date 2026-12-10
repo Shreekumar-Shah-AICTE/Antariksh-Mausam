@@ -26,4 +26,4 @@ npm run verify        # format, lint, typecheck, coverage, build: what CI runs
 - **Fakes, not mocks of internals.** Services are tested through their ports with small fakes (`server/test/`), so tests survive refactoring.
 - **Recorded data.** Tests run on recorded NOAA, INTERMAGNET and storm data (`shared/fixtures/`), so they are deterministic and offline ([ADR 0004](docs/adr/0004-recorded-sample-dataset.md)).
 - **The safety rules are tested hardest.** Claims, numbers and provenance are the brief's safety requirement, so each has its own tests and the assistant tests cover every fallback path.
-- **Coverage floor:** 85% statements, 70% branches, 85% functions, 85% lines, enforced in CI (`vite.config.ts`).
+- **Coverage floor:** 93% statements, 77% branches, 91% functions, 95% lines, enforced in CI (`vite.config.ts`).
