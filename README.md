@@ -16,9 +16,9 @@ Built for the brief's target users: **students, educators, amateur astronomy com
 
 | What | Number | Where to check |
 | --- | --- | --- |
-| Unit, service, route and UI tests (Vitest) | 190, all passing | `npm test` · [TESTING.md](TESTING.md) |
+| Unit, service, route and UI tests (Vitest) | 218, all passing | `npm test` · [TESTING.md](TESTING.md) |
 | Browser tests (Playwright, desktop + phone) | 5 specs × 2 devices, with axe and a CSP check | [`e2e/app.spec.ts`](e2e/app.spec.ts) |
-| Coverage floor enforced in CI | 85% statements, 70% branches, 85% functions, 85% lines (now 86.0, 72.0, 86.7, 87.2) | [`vite.config.ts`](vite.config.ts) |
+| Coverage floor enforced in CI | 93% statements, 77% branches, 91% functions, 95% lines (now 93.9, 77.8, 91.4, 95.1) | [`vite.config.ts`](vite.config.ts) |
 | Lint | 0 warnings allowed; functions ≤ 40 lines (60 for components), complexity ≤ 8, files ≤ 200 lines | [`eslint.config.js`](eslint.config.js) |
 | JavaScript shipped (gzip) | app 44 KB + React 68 KB + zod 26 KB; CSS 5 KB | `npm run build` |
 | Languages | 3 (English, हिन्दी, ગુજરાતી), every string translated | [`tests/copy.test.ts`](tests/copy.test.ts) |
@@ -51,6 +51,20 @@ A 30-second walkthrough of the live site:
 7. **Ask Antariksh.** The assistant sits beside every section (a sheet on phones). It can fetch live conditions, India's reading or a storm, attach cards, open the replay, switch language or level, start the radio or the quiz. Answers can be read aloud in all three languages; voice input works where the browser supports speech recognition.
 
 Also: three explain levels (Kid, Student, Scientist), a presenter mode for live demos (← → keys), a short tour, a "Share today" image card, and an installable offline shell (PWA). If a feed is down, that feed falls back to a recorded sample, and the screen says so.
+
+## What's new here
+
+Ideas we have not seen in other space-weather dashboards, each one backed by files you can open:
+
+| Idea | Why it matters | Where |
+| --- | --- | --- |
+| **India lens** with real Indian observatory data | Most dashboards stop at the global Kp. This shows what Earth's field did over India yesterday (Hyderabad, INTERMAGNET minute data, fetched and checked on the server). | [`server/adapters/intermagnet.ts`](server/adapters/intermagnet.ts), [`shared/domain/india.ts`](shared/domain/india.ts) |
+| **Storm replay** from recorded Indian magnetometer data | Watch a real storm unfold at Alibag. The five key moments are found in the data itself, so the story always matches the chart. | [`shared/domain/replay.ts`](shared/domain/replay.ts), [`src/features/replay/`](src/features/replay/) |
+| **Three waves** | One simple model for every outburst: light (R), particles (S) and the cloud (G), each with NOAA's own level. | [`shared/domain/waves.ts`](shared/domain/waves.ts) |
+| **Provenance as a type** | Every number carries its source, time and kind (observed, official forecast, our explanation), so the brief's "clearly distinguish" rule holds by construction. | [`shared/contracts/provenance.ts`](shared/contracts/provenance.ts), [ADR 0002](docs/adr/0002-provenance-as-a-type.md) |
+| **Antariksh Radio** | A two-voice bulletin (host and scientist) in English, Hindi or Gujarati, written from the checked numbers and read with Gemini's multi-speaker voice. The script must pass the number, safety and native-script checks, or the built-in script is used. | [`server/services/radio.ts`](server/services/radio.ts), [`shared/domain/script.ts`](shared/domain/script.ts) |
+| **An assistant that drives the page** | Ask about May 2024 and it opens the replay; ask in Gujarati and the page switches language. It can only name actions from a fixed, schema-checked list. | [`shared/contracts/assistant.ts`](shared/contracts/assistant.ts), [`src/state/stage.tsx`](src/state/stage.tsx) |
+| **Three explain levels** | Kid, Student and Scientist versions of every explanation, in all three languages. | [`shared/config/languages.ts`](shared/config/languages.ts) |
 
 ## Problem statement → feature → file → test
 
